@@ -104,6 +104,28 @@ namespace Unlikely.Tests
         }
 
         [Test]
+        public void PhoneLog_RecordsBySection_SkipsRepeats_AndSurvivesASave()
+        {
+            string where = "Floor 2  ·  Human Resources";
+            PhoneData.Where = () => where;
+            PhoneData.AddLog("Video", "Built in 2014 by our founding Night operations team.");
+            PhoneData.AddLog("Video", "Built in 2014 by our founding Night operations team.");   // the same line twice in a row: once
+            PhoneData.AddLog("", "Night shift. 2014.");
+            where = "Floor 3  ·  Executive Offices";
+            PhoneData.AddLog("Objective", "Find the CEO's keycard");
+            Assert.AreEqual(3, PhoneData.Log.Count);
+            var cp = SaveSystem.Capture(3);
+            PhoneData.Clear();
+            Assert.AreEqual(0, PhoneData.Log.Count, "a new game starts with an empty log");
+            SaveSystem.Restore(JsonUtility.FromJson<SaveSystem.Checkpoint>(JsonUtility.ToJson(cp)));
+            Assert.AreEqual(3, PhoneData.Log.Count);
+            Assert.AreEqual("Floor 2  ·  Human Resources", PhoneData.Log[0].where);
+            Assert.AreEqual("Objective", PhoneData.Log[2].speaker);
+            PhoneData.Where = null;
+            PhoneData.Clear();
+        }
+
+        [Test]
         public void Slots_NewGameSavesFloor0_NewFloorsSave_ReplaysReplaceLaterOnes()
         {
             Assert.IsFalse(SaveSystem.AnySave);
@@ -246,20 +268,22 @@ namespace Unlikely.Tests
         {
             Assert.AreEqual(4, DifficultyInfo.All.Length);
             GameState.Difficulty = Difficulty.Unlikely;
-            Assert.IsTrue(GameState.ManualPanelAllowed && DifficultyInfo.KodexHelps() && !DifficultyInfo.ComputersWatched() && !DifficultyInfo.HasTheory());
+            Assert.IsTrue(GameState.ManualPanelAllowed && DifficultyInfo.KodexHelps() && !DifficultyInfo.HasTheory());
+            Assert.IsTrue(!Unlikely.NPC.Guard.CatchAtComputers && DifficultyInfo.WrongAnswerHints(), "Unlikely: computers are safe, hints on");
             GameState.Difficulty = Difficulty.Vibe;
-            Assert.IsTrue(GameState.ManualPanelAllowed && DifficultyInfo.HasTheory() && !DifficultyInfo.ComputersWatched());
+            Assert.IsTrue(GameState.ManualPanelAllowed && DifficultyInfo.HasTheory());
             GameState.Difficulty = Difficulty.Likely;
-            Assert.IsTrue(GameState.ManualPanelAllowed && DifficultyInfo.ComputersWatched() && DifficultyInfo.KodexHelps());
+            Assert.IsTrue(GameState.ManualPanelAllowed && DifficultyInfo.KodexHelps() && !DifficultyInfo.HasTheory());
+            Assert.IsTrue(Unlikely.NPC.Guard.CatchAtComputers && !DifficultyInfo.WrongAnswerHints(), "Likely: guards watch computers, no hints");
             GameState.Difficulty = Difficulty.Leet;
+            Assert.IsTrue(Unlikely.NPC.Guard.CatchAtComputers && !DifficultyInfo.WrongAnswerHints());
             Assert.IsFalse(GameState.ManualPanelAllowed);
             Assert.IsFalse(DifficultyInfo.KodexHelps());
-            Assert.IsTrue(DifficultyInfo.ComputersWatched());
 
             var logins = PuzzleData.FromJson(File.ReadAllText($"{Data}/Puzzles/f2_reception_logins.json"));
             GameState.Set(logins.clues[0].flag);
             StringAssert.Contains("CLUES", logins.CurrentBrief(false));
-            StringAssert.DoesNotContain("CLUES", logins.CurrentBrief(false, withClues: false), "Leet: no clue list");
+            StringAssert.DoesNotContain("CLUES", logins.CurrentBrief(false, withClues: false));
         }
 
         [Test]
@@ -353,7 +377,6 @@ namespace Unlikely.Tests
 
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/Floors.unity");
             Assert.IsNotNull(Object.FindAnyObjectByType<PauseMenuUI>());
-            Assert.IsNotNull(Object.FindAnyObjectByType<ComputerWatchUI>());
             var book = Object.FindAnyObjectByType<TheoryBookUI>();
             Assert.IsNotNull(book);
             Assert.IsNotNull(new SerializedObject(book).FindProperty("json").objectReferenceValue, "the guide's text");

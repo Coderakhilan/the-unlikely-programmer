@@ -21,6 +21,7 @@ namespace Unlikely.Core
         [Serializable] public class Message { public string text; public bool fromMe; public string attachment; }
         [Serializable] public class Thread { public string contact; public bool unread; public List<Message> messages = new List<Message>(); }
         [Serializable] public class Item { public string id, name; }
+        [Serializable] public class LogLine { public string where, speaker, text; }
 
         [Serializable]
         public class Checkpoint
@@ -31,6 +32,7 @@ namespace Unlikely.Core
             public List<Item> items = new List<Item>();
             public int equipped = -1;
             public List<Thread> threads = new List<Thread>();
+            public List<LogLine> log = new List<LogLine>();
             public string savedAt;
 
             // ---- the exact spot (resume saves; empty room = a floor checkpoint, start at its elevator)
@@ -284,6 +286,7 @@ namespace Unlikely.Core
                 foreach (var m in th.messages) copy.messages.Add(new Message { text = m.text, fromMe = m.fromMe, attachment = m.attachment });
                 cp.threads.Add(copy);
             }
+            foreach (var e in PhoneData.Log) cp.log.Add(new LogLine { where = e.where, speaker = e.speaker, text = e.text });
             WorldCapture?.Invoke(cp);
             return cp;
         }
@@ -303,6 +306,8 @@ namespace Unlikely.Core
                 var restored = PhoneData.Threads.Find(x => x.contact == th.contact);
                 if (restored != null) restored.unread = th.unread;
             }
+            if (cp.log != null)
+                foreach (var e in cp.log) PhoneData.Log.Add(new PhoneData.LogEntry { where = e.where ?? "", speaker = e.speaker ?? "", text = e.text ?? "" });
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

@@ -387,10 +387,10 @@ and answer the Floor 2 and Floor 3 calls differently. To replay just the finale,
 
 - **Vibe Programmer:** *The Theory of Everything* is in your pockets (press **B**). It has every answer.
 - **Unlikely Programmer:** the standard game.
-- **Likely Programmer:** a 60-second bar on each computer; stepping away drains it slowly. Read the task, plan the
-  query, then sit down.
-- **Leet Programmer:** the same timer, plus no KODEX lessons, Knowledge pages, clue lists or hints. Every query above
-  still works.
+- **Likely Programmer:** office computers aren't safe. If a patrolling guard sees you on one, you're thrown out
+  (your half-typed query is kept). Wait for their look-away stop, then sit down. No hints on wrong answers.
+- **Leet Programmer:** Likely, plus no KODEX lessons or Knowledge pages. Found clues are still listed. Every query
+  above still works.
 
 ## Extras
 

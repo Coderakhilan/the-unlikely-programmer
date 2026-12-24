@@ -719,8 +719,7 @@ namespace Unlikely.Story
             Use("f2_projector", () =>
             {
                 if (Dark) { Show("f2_terminal_dead"); return; }
-                if (GameState.Has("f2_clue_video")) { Show("f2_projector_again"); return; }
-                Clue("f2_clue_video", "f2_projector");
+                Clue("f2_clue_video", "f2_projector");   // replays the whole video every time (easy to miss a line)
             });
             Use("f2_plant", () =>
             {

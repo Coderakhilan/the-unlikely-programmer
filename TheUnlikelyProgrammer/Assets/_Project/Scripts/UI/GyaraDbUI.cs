@@ -46,6 +46,7 @@ namespace Unlikely.UI
         private Func<bool> finished;
         private Action onDone, onClosed;
         private int openedFrame;
+        private bool finishing;
 
         private void Awake()
         {
@@ -93,6 +94,7 @@ namespace Unlikely.UI
         {
             mode = m;
             Db = db;
+            finishing = false;
             canClose = closable;
             onDone = done;
             onClosed = closed;
@@ -107,6 +109,7 @@ namespace Unlikely.UI
         public void Close()
         {
             if (!IsOpen) return;
+            if (finishing) { Finish(); return; }   // the job is done: stepping away mid-wait still ends the scene
             root.SetActive(false);
             if (input != null) input.DeactivateInputField();
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
@@ -117,6 +120,7 @@ namespace Unlikely.UI
 
         private void Finish()
         {
+            finishing = false;
             root.SetActive(false);
             if (input != null) input.DeactivateInputField();
             var d = onDone;
@@ -180,9 +184,11 @@ namespace Unlikely.UI
 
         private IEnumerator FinishSoon()
         {
+            if (finishing) yield break;
+            finishing = true;
             input.DeactivateInputField();
-            yield return new WaitForSecondsRealtime(1.2f);
-            if (IsOpen) Finish();
+            yield return new WaitForSecondsRealtime(0.6f);
+            if (finishing) Finish();
         }
 
         private void RefreshTables()

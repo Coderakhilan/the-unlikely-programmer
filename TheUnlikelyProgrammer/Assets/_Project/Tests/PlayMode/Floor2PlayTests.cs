@@ -77,6 +77,11 @@ namespace Unlikely.Tests
             yield return Use("f2_printer");
             yield return Go("f2_conference", "door0");
             yield return Use("f2_projector");
+            Assert.IsTrue(PhoneData.Log.Exists(e => e.speaker == "Video" && e.text.Contains("Night operations") && e.where.StartsWith("Floor 2")),
+                "the onboarding video is in the phone's Log");
+            int videoLines = PhoneData.Log.FindAll(e => e.speaker == "Video").Count;
+            yield return Use("f2_projector");   // the whole video plays again
+            Assert.Greater(PhoneData.Log.FindAll(e => e.speaker == "Video").Count, videoLines, "rewatchable");
             yield return Use("f2_plant");
             Assert.IsTrue(Inventory.Has("coin"), "the cleaning rota said there's a coin in this plant");
             yield return Go("floor2", "elevator");

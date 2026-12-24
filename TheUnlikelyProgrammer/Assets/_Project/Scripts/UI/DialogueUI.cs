@@ -126,6 +126,7 @@ namespace Unlikely.UI
             {
                 int picked = choice;
                 var pick = onChoice;
+                Unlikely.Core.PhoneData.AddLog("Donnie", choices[picked]);
                 choices = null;
                 onChoice = null;
                 Unlikely.Core.Sfx.Play(Unlikely.Core.Sfx.Id.Confirm);
@@ -201,6 +202,7 @@ namespace Unlikely.UI
             fullText = line;
             shown = 0f;
             bodyText.text = "";
+            Unlikely.Core.PhoneData.AddLog(narration ? "" : currentSpeaker, line);   // the phone's Log app
         }
 
         private void Update()

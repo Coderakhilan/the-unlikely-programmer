@@ -24,13 +24,14 @@ Inspired by The Escapists, Yuppie Psycho and Five Nights at Freddy's.
 
 - Four floors of GyaraCorp (General, Administration, Human Resources, Executive Offices) and the server room.
 - 38 SQL puzzles on in-game computers and 18 terminal lessons, taught through KODEX on Donnie's phone.
+- A Log app on the phone that keeps every conversation, call and objective, floor by floor.
 - Stealth: patrols, a janitor's cart as a disguise, hiding spots, a torch to lure guards in the dark, and chases.
 - Truth or lie at every kidnapper call, with four endings: Accomplice, The Last Query, Capitalist and Good Samaritan.
 - Four difficulties:
   - **Vibe Programmer**: comes with *The Theory of Everything*, a guide to every answer.
   - **Unlikely Programmer**: the standard game.
-  - **Likely Programmer**: a 60-second limit on each computer.
-  - **Leet Programmer**: no lessons, hints or clue lists.
+  - **Likely Programmer**: guards can catch you on office computers, and no hints on wrong answers.
+  - **Leet Programmer**: Likely, plus no KODEX lessons or Knowledge pages.
 - Three save slots, autosave with resume-anywhere, and Load Game from the start of any floor reached (or the server room).
 - Extras: artwork gallery, a 14-track soundtrack player that unlocks as you hear the music, and 8 achievements.
 

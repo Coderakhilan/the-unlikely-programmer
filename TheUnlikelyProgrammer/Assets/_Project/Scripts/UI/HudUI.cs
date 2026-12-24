@@ -64,6 +64,8 @@ namespace Unlikely.UI
             {
                 objectiveChangedAt = Time.unscaledTime;
                 if (Time.timeSinceLevelLoad > 1f) Sfx.Play(Sfx.Id.Objective, 0.8f, 1f, 0.5f);
+                var lastGoal = PhoneData.Log.FindLast(e => e.speaker == "Objective");
+                if (lastGoal == null || lastGoal.text != text) PhoneData.AddLog("Objective", text);   // the phone's Log app
             }
             objective.text = text ?? "";
             if (!on) { LayoutHint(); return; }

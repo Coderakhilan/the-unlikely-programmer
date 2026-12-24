@@ -10,7 +10,8 @@ using UnityEngine.UI;
 namespace Unlikely.UI
 {
     /// <summary>
-    /// Donnie's phone (Tab, or gamepad Select). Home screen apps: Messages, Calls (won't open), and Manual once
+    /// Donnie's phone (Tab, or gamepad Select). Home screen apps: Messages, Calls (won't open), GyaraCorp, Log (everything
+    /// said in play, by floor: <see cref="PhoneData.Log"/>), and Manual once
     /// it's downloaded from the kidnappers' message. Also shows incoming calls: the phone rings until answered (E).
     /// Keys: ↑↓ choose, Enter/E open, Esc/Backspace back, Tab close.
     /// Floor 3: a forced software update (<see cref="SoftwareUpdate"/>) fixes Calls and adds the Bank app
@@ -18,7 +19,10 @@ namespace Unlikely.UI
     /// </summary>
     public class PhoneUI : MonoBehaviour
     {
-        private enum Screen { Home, Threads, Thread, Manual, Lesson, Ringing, Gyara, Updating, Calls, Bank }
+        private enum Screen { Home, Threads, Thread, Manual, Lesson, Ringing, Gyara, Updating, Calls, Bank, Log, LogPage }
+
+        /// <summary>Log app: entries per page (one Text can only hold so much).</summary>
+        private const int LogPageSize = 40;
 
         // the Bank app (Floor 3). Donnie's savings, all of it, and two shares he could put it in.
         public const string Savings = "£3,412.18";
@@ -59,10 +63,12 @@ namespace Unlikely.UI
             { "GyaraCorp", ("", new Color32(0x22, 0x26, 0x2E, 0xFF)) },   // the logo from the building (ArtLibrary "logo_g")
             { "KODEX", (">_", new Color32(0x1A, 0x20, 0x14, 0xFF)) },
             { "INFI Bank", ("\u221E", new Color32(0x1E, 0x2C, 0x6E, 0xFF)) },
+            { "Log", ("\u2261", new Color32(0xB0, 0x7A, 0x1F, 0xFF)) },
         };
 
         private Screen screen;
-        private int selected, openThread, openLesson;
+        private int selected, openThread, openLesson, logPage, logPages;
+        private string openLog;   // the Log section on screen (a place, e.g. "Floor 2  ·  Human Resources")
         private string note;
         private string caller;
         private Action onAnswer;
@@ -76,12 +82,13 @@ namespace Unlikely.UI
             Build();
             root.SetActive(false);
             PhoneData.MessageArrived += OnMessage;
+            PhoneData.Where = LogWhere;
         }
 
         private void OnDestroy()
         {
             PhoneData.MessageArrived -= OnMessage;
-            if (Instance == this) Instance = null;
+            if (Instance == this) { Instance = null; PhoneData.Where = null; }
         }
 
         private void OnMessage(PhoneData.Thread t)
@@ -127,7 +134,7 @@ namespace Unlikely.UI
 
         private List<string> HomeApps()
         {
-            var apps = new List<string> { "Messages", "Calls", "GyaraCorp" };
+            var apps = new List<string> { "Messages", "Calls", "GyaraCorp", "Log" };
             if (GameState.HasManual) apps.Add("KODEX");
             if (GameState.Has("bank_app")) apps.Add("INFI Bank");
             return apps;
@@ -207,6 +214,7 @@ namespace Unlikely.UI
                         else if (app == "INFI Bank") { screen = Screen.Bank; selected = 0; }
                         else if (app == "KODEX") { screen = Screen.Manual; selected = 0; }
                         else if (app == "GyaraCorp") screen = Screen.Gyara;
+                        else if (app == "Log") { screen = Screen.Log; selected = Mathf.Max(0, LogSections().Count - 1); }
                     }
                     break;
                 }
@@ -245,6 +253,41 @@ namespace Unlikely.UI
                 case Screen.Calls:
                     if (back) { screen = Screen.Home; selected = HomeApps().IndexOf("Calls"); }
                     break;
+                case Screen.Log:
+                {
+                    var sections = LogSections();
+                    if (back) { screen = Screen.Home; selected = HomeApps().IndexOf("Log"); break; }
+                    if (sections.Count == 0) break;
+                    if (move != 0) selected = (selected + move + sections.Count) % sections.Count;
+                    if (ok)
+                    {
+                        openLog = sections[Mathf.Clamp(selected, 0, sections.Count - 1)];
+                        logPage = int.MaxValue;   // the newest page; Refresh clamps it
+                        scroll = float.MaxValue;  // ...scrolled to the latest line
+                        screen = Screen.LogPage;
+                        lastScreen = Screen.LogPage;
+                    }
+                    break;
+                }
+                case Screen.LogPage:
+                {
+                    if (back) { screen = Screen.Log; selected = Mathf.Max(0, LogSections().IndexOf(openLog)); break; }
+                    int page = (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame ? 1 : 0)
+                             - (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame ? 1 : 0);
+                    if (page != 0 && logPage + page >= 0 && logPage + page < logPages)
+                    {
+                        logPage += page;
+                        scroll = page > 0 ? 0f : float.MaxValue;   // newer page: from its top; older page: from its bottom
+                        lastScreen = Screen.LogPage;
+                        Sfx.Play(Sfx.Id.Move, 0.7f);
+                        Refresh();
+                    }
+                    // W/S scroll smoothly while held
+                    float held = (kb.sKey.isPressed || kb.downArrowKey.isPressed ? 1f : 0f) - (kb.wKey.isPressed || kb.upArrowKey.isPressed ? 1f : 0f);
+                    if (held != 0f) { scroll += held * 520f * Time.unscaledDeltaTime; ApplyScroll(); }
+                    if (!ok && !back) return;   // no full redraw for scrolling
+                    break;
+                }
                 case Screen.Bank:
                     if (back) { screen = Screen.Home; selected = HomeApps().IndexOf("INFI Bank"); note = null; break; }
                     if (move != 0) { selected = (selected + move + BankOptions.Length) % BankOptions.Length; note = null; }
@@ -252,6 +295,25 @@ namespace Unlikely.UI
                     break;
             }
             if (move != 0 || ok || back) Refresh();
+        }
+
+        /// <summary>The Log app's sections: each place something was said, in the order first visited.</summary>
+        private static List<string> LogSections()
+        {
+            var list = new List<string>();
+            foreach (var e in PhoneData.Log) if (!list.Contains(e.where)) list.Add(e.where);
+            return list;
+        }
+
+        /// <summary>Log headings: the floor Donnie is on ("Floor 2  ·  Human Resources", "The Server Room").</summary>
+        private static string LogWhere()
+        {
+            var rm = Unlikely.World.RoomManager.Instance;
+            string id = rm != null && rm.Current != null ? rm.Current.roomId : null;
+            if (string.IsNullOrEmpty(id)) return "";
+            if (id.StartsWith("floor") && id.Length > 5 && char.IsDigit(id[5])) return SaveSystem.FloorLabel(id[5] - '0');
+            if (id.Length > 1 && id[0] == 'f' && char.IsDigit(id[1])) return SaveSystem.FloorLabel(id[1] - '0');
+            return SaveSystem.FloorLabel(SaveSystem.ServerRoom);
         }
 
         /// <summary>Does Donnie know enough to bet on MagiCorp? Ryker's MagiCorp login (Floor 2) and the executives' mail.</summary>
@@ -393,6 +455,44 @@ namespace Unlikely.UI
                     for (int i = 0; i < BankOptions.Length; i++) Line(sb, BankOptions[i], i == selected);
                     if (note != null) sb.Append("<i><color=#6B665C>").Append(note).Append("</color></i>");
                     footer.text = "↑↓  choose      Enter  buy      Esc  back";
+                    break;
+                }
+
+                case Screen.Log:
+                {
+                    header.text = "LOG";
+                    var sections = LogSections();
+                    if (sections.Count == 0) sb.Append("<i>Nothing yet.</i>");
+                    for (int i = 0; i < sections.Count; i++)
+                    {
+                        int n = PhoneData.Log.FindAll(e => e.where == sections[i]).Count;
+                        Line(sb, (sections[i].Length == 0 ? "Earlier" : sections[i]) + "\n      <size=11><color=#6B665C>" + n + (n == 1 ? " entry" : " entries") + "</color></size>", i == selected);
+                    }
+                    listCount = sections.Count;
+                    footer.text = "↑↓  choose      Enter  open      Esc  back";
+                    break;
+                }
+
+                case Screen.LogPage:
+                {
+                    var entries = PhoneData.Log.FindAll(e => e.where == openLog);
+                    logPages = Mathf.Max(1, (entries.Count + LogPageSize - 1) / LogPageSize);
+                    logPage = Mathf.Clamp(logPage, 0, logPages - 1);
+                    header.text = "LOG  ›  " + (string.IsNullOrEmpty(openLog) ? "EARLIER" : openLog.ToUpperInvariant());
+                    if (logPages > 1)
+                        sb.Append("<size=11><color=#6B665C>Page ").Append(logPage + 1).Append(" of ").Append(logPages)
+                          .Append(logPage > 0 ? "   ·   A  older" : "").Append(logPage < logPages - 1 ? "   ·   D  newer" : "").Append("</color></size>\n\n");
+                    for (int i = logPage * LogPageSize; i < Mathf.Min(entries.Count, (logPage + 1) * LogPageSize); i++)
+                    {
+                        var e = entries[i];
+                        if (e.speaker == "Objective")
+                            sb.Append("<color=#B07A1F><b>OBJECTIVE</b>  ").Append(e.text).Append("</color>\n\n");
+                        else if (e.speaker.Length == 0)
+                            sb.Append("<i><color=#6B665C>").Append(e.text).Append("</color></i>\n\n");
+                        else
+                            sb.Append("<b>").Append(e.speaker).Append(":</b> ").Append(e.text).Append("\n\n");
+                    }
+                    footer.text = logPages > 1 ? "W/S  scroll      A/D  page      Esc  back" : "W/S  scroll      Esc  back";
                     break;
                 }
 

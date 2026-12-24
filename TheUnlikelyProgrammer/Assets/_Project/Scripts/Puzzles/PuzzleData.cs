@@ -40,7 +40,7 @@ namespace Unlikely.Puzzles
         public string briefMissing;     // the task text while the clue is still missing
         public ClueData[] clues;        // optional: clues found so far are listed under the task
 
-        /// <summary>The task text KODEX should show right now (Leet: the task alone, no clue list).</summary>
+        /// <summary>The task text KODEX should show right now (withClues: the clues found so far are listed under it).</summary>
         public string CurrentBrief(bool solved, bool withClues = true)
         {
             string text = !solved && !string.IsNullOrEmpty(needsFlag) && !string.IsNullOrEmpty(briefMissing) && !Unlikely.Core.GameState.Has(needsFlag)

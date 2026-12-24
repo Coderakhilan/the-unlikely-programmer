@@ -310,7 +310,6 @@ namespace Unlikely.EditorTools
             new GameObject("BarkUI").AddComponent<BarkUI>();
             new GameObject("GameOverUI").AddComponent<GameOverUI>();
             new GameObject("PauseMenuUI").AddComponent<PauseMenuUI>();
-            new GameObject("ComputerWatchUI").AddComponent<ComputerWatchUI>();
             var bookGo = new GameObject("TheoryBookUI");
             bookGo.SetActive(false);   // Awake reads the guide, so configure it first
             bookGo.AddComponent<TheoryBookUI>().Configure(Asset(TheoryPath));
@@ -588,7 +587,7 @@ namespace Unlikely.EditorTools
             }
 
             // conference room: the onboarding video on the projector; something in the plant pot
-            Spot("f2_conference", "f2_projector", "Watch the projector", 205, 170, 110, 18);
+            Spot("f2_conference", "f2_projector", "Watch the projector", 208, 170, 216, 40);   // centre + size; reachable from either side of the table
             Spot("f2_conference", "f2_plant", "Search plant", 81, 216, 36, 14);
             rooms["f2_conference"].PersonOnMap("f2_conf", "Employee", "char_npc3_walk", 315, 300, Vector2.left);
 

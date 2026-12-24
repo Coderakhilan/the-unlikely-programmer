@@ -190,5 +190,66 @@ namespace Unlikely.Tests
             TheoryBookUI.Instance.Close();
             Assert.Pass("shots in " + Dir);
         }
+
+        [UnityTest]
+        public IEnumerator ProjectorAndLog()
+        {
+            SceneManager.LoadScene("Floors");
+            yield return new WaitForSeconds(0.5f);
+            DevJump.Go("f2");
+            yield return new WaitForSeconds(2f);
+            foreach (var h in Object.FindObjectsByType<Unlikely.NPC.Hunter>(FindObjectsInactive.Include, FindObjectsSortMode.None)) h.gameObject.SetActive(false);
+            for (float t = 0; t < 10f; t += Time.unscaledDeltaTime)
+            {
+                if (PhoneUI.Instance.IsRinging) PhoneUI.Instance.Answer();
+                if (DialogueUI.Instance.IsOpen) { DialogueUI.Instance.Advance(); DialogueUI.Instance.Advance(); }
+                yield return null;
+            }
+            if (PhoneUI.Instance.IsOpen) PhoneUI.Instance.Close();
+            if (GameOverUI.Instance.IsOpen) { GameOverUI.Instance.Retry(); yield return new WaitForSeconds(1.5f); }
+            RoomManager.Instance.GoTo("f2_conference", "door0");
+            yield return new WaitForSeconds(1f);
+            var p = Unlikely.Player.PlayerController.Instance;
+            var proj = Unlikely.Interaction.ScriptedInteractable.Find("f2_projector").transform.position;
+            bool done = false;
+            p.WalkTo(new Vector3(proj.x + 1.5f, p.transform.position.y, 0f), () => done = true, 6f);
+            for (float w = 0; w < 7f && !done; w += Time.deltaTime) { Unlikely.Player.PlayerController.Frozen = false; if (PhoneUI.Instance.IsRinging) PhoneUI.Instance.Answer(); if (DialogueUI.Instance.IsOpen) DialogueUI.Instance.Advance(); yield return null; }
+            done = false;
+            p.WalkTo(new Vector3(proj.x + 1.5f, proj.y + 4f, 0f), () => done = true, 4f);
+            for (float w = 0; w < 7f && !done; w += Time.deltaTime) { Unlikely.Player.PlayerController.Frozen = false; if (PhoneUI.Instance.IsRinging) PhoneUI.Instance.Answer(); if (DialogueUI.Instance.IsOpen) DialogueUI.Instance.Advance(); yield return null; }
+            done = false;
+            p.WalkTo(new Vector3(proj.x + 3.5f, proj.y + 4f, 0f), () => done = true, 4f);
+            for (float w = 0; w < 7f && !done; w += Time.deltaTime) { Unlikely.Player.PlayerController.Frozen = false; if (PhoneUI.Instance.IsRinging) PhoneUI.Instance.Answer(); if (DialogueUI.Instance.IsOpen) DialogueUI.Instance.Advance(); yield return null; }
+            yield return new WaitForSeconds(0.5f);
+            Debug.Log("SHOT player at " + p.transform.position + " projector " + proj + " prompt-visible");
+            yield return Shot("projector_front");
+            yield return Shot("projector_front_16x10", 1920, 1200);
+            done = false;
+            p.WalkTo(new Vector3(proj.x - 3.5f, proj.y + 4f, 0f), () => done = true, 6f);
+            for (float w = 0; w < 7f && !done; w += Time.deltaTime) yield return null;
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("projector_left");
+
+            // the Log app, after watching the video
+            Unlikely.Interaction.ScriptedInteractable.Find("f2_projector").OnUse();
+            for (int i = 0; i < 40 && DialogueUI.Instance.IsOpen; i++) { DialogueUI.Instance.Advance(); DialogueUI.Instance.Advance(); yield return null; }
+            HudUI.Instance.SetObjective("Find out who switches Northgate");
+            PhoneUI.Instance.Open();
+            var t2 = typeof(PhoneUI);
+            var bf = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            var screenField = t2.GetField("screen", bf);
+            screenField.SetValue(PhoneUI.Instance, System.Enum.Parse(screenField.FieldType, "Log"));
+            t2.GetMethod("Refresh", bf).Invoke(PhoneUI.Instance, null);
+            yield return new WaitForSeconds(0.3f);
+            yield return Shot("log_sections");
+            t2.GetField("openLog", bf).SetValue(PhoneUI.Instance, PhoneData.Log[PhoneData.Log.Count - 1].where);
+            t2.GetField("logPage", bf).SetValue(PhoneUI.Instance, int.MaxValue);
+            t2.GetField("scroll", bf).SetValue(PhoneUI.Instance, float.MaxValue);
+            screenField.SetValue(PhoneUI.Instance, System.Enum.Parse(screenField.FieldType, "LogPage"));
+            t2.GetField("lastScreen", bf).SetValue(PhoneUI.Instance, System.Enum.Parse(screenField.FieldType, "LogPage"));
+            t2.GetMethod("Refresh", bf).Invoke(PhoneUI.Instance, null);
+            yield return new WaitForSeconds(0.3f);
+            yield return Shot("log_page");
+        }
     }
 }

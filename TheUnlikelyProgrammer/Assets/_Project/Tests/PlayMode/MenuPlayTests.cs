@@ -37,6 +37,7 @@ namespace Unlikely.Tests
         public void TearDown()
         {
             Time.timeScale = 1f;
+            GameState.Difficulty = Difficulty.Unlikely;   // later tests expect the standard game (Likely guards watch computers)
             Unlikely.Player.PlayerController.Frozen = false;
             HideSpot.Enabled = false;
             SaveSystem.Stop();
@@ -205,37 +206,6 @@ namespace Unlikely.Tests
         }
 
         [UnityTest]
-        public IEnumerator Likely_TooLongOnAComputer_GetsYouCaught()
-        {
-            yield return LoadFloor1(Difficulty.Likely);
-            var player = Unlikely.Player.PlayerController.Instance;
-            player.transform.position += new Vector3(3f, 0f, 0f);   // step away from the elevator
-            var rb = player.GetComponent<Rigidbody2D>();
-            if (rb != null) rb.position = player.transform.position;
-            yield return null;
-            TerminalUI.Instance.Open(Puzzle("f1_a_doorcodes"), ComputerSkin.EmployeePc);
-            yield return null;
-            Assert.Greater(ComputerWatchUI.Instance.Heat, 0f, "the clock runs on a computer");
-            ComputerWatchUI.Instance.Heat = ComputerWatchUI.Instance.Limit - 0.2f;
-            yield return Wait(() => GameOverUI.Instance.IsOpen, "caught");
-            Assert.IsFalse(TerminalUI.Instance.IsOpen);
-            GameOverUI.Instance.Retry();
-            yield return Wait(() => !RoomManager.Instance.IsTransitioning && RoomManager.Instance.Current.roomId == "floor1", "back on the floor");
-            var lift = RoomManager.Instance.MarkerPosition("floor1", "elevator");
-            Assert.Less(Vector2.Distance(player.transform.position, lift), 1f, "at the elevator");
-
-            // away from computers the bar drains; on Unlikely there's no clock at all
-            ComputerWatchUI.Instance.Heat = 10f;
-            yield return new WaitForSeconds(0.5f);
-            Assert.Less(ComputerWatchUI.Instance.Heat, 10f);
-            GameState.Difficulty = Difficulty.Unlikely;
-            TerminalUI.Instance.Open(Puzzle("f1_a_doorcodes"), ComputerSkin.EmployeePc);
-            yield return null;
-            Assert.AreEqual(0f, ComputerWatchUI.Instance.Heat);
-            TerminalUI.Instance.Close();
-        }
-
-        [UnityTest]
         public IEnumerator Leet_TerminalTeachesNothing_AndClearanceStillLands()
         {
             yield return LoadFloor1(Difficulty.Leet);
@@ -250,7 +220,6 @@ namespace Unlikely.Tests
             yield return new WaitForSecondsRealtime(1.5f);
             TerminalUI.Instance.Close();
             Assert.IsTrue(done, "the floor carries on");
-            Assert.AreEqual(0f, ComputerWatchUI.Instance.Heat, 0.01f, "no clock on the terminal's lessons");
         }
 
         [UnityTest]

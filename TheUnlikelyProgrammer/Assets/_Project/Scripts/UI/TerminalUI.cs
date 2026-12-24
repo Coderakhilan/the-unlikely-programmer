@@ -330,7 +330,7 @@ namespace Unlikely.UI
                 {
                     Sfx.Play(Sfx.Id.Tick, 0.7f);
                     SetStatus(rows + ".", theme.text);
-                    manualComment = DifficultyInfo.KodexHelps() ? feedback : null;   // Leet: no hints
+                    manualComment = DifficultyInfo.WrongAnswerHints() || InLessons ? feedback : null;   // Likely / Leet: no hints (lessons still teach)
                     if (SqlEngine.Changes(q))
                     {
                         db = puzzle.BuildDatabase();   // undo it: practice data goes back to how it was
@@ -411,7 +411,7 @@ namespace Unlikely.UI
             else if (!showKnowledge)
             {
                 sb.Append("<b>").Append(puzzle.title).Append("</b>\n\n");
-                sb.Append(puzzle.CurrentBrief(solved, DifficultyInfo.KodexHelps())).Append("\n\n");
+                sb.Append(puzzle.CurrentBrief(solved)).Append("\n\n");
                 if (solved) sb.Append("<color=#2E7D3A><b>✓ Done.</b></color> ");
                 if (!string.IsNullOrEmpty(manualComment))
                     sb.Append("<color=#7A5A1E><i>").Append(manualComment).Append("</i></color>");

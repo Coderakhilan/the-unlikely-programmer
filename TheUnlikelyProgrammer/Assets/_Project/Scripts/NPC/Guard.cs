@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Unlikely.Core;
 using Unlikely.Player;
 using Unlikely.UI;
 using Unlikely.World;
@@ -13,7 +14,7 @@ namespace Unlikely.NPC
     ///   * Donnie in their sight without his cart nearby: he doesn't belong here, and gets put out into the corridor.
     ///   * With the cart (pushing it, or parked beside him) he's the janitor: allowed in.
     ///   * Touching a computer or a drawer while they're looking: refused ("Can I help you?"), he steps back.
-    ///   * Once a computer is open he's safe (CatchAtComputers turns that off, for harder difficulties later).
+    ///   * Once a computer is open he's safe, except on Likely / Leet (CatchAtComputers). The floor terminal's lessons stay safe.
     /// </summary>
     [RequireComponent(typeof(Npc))]
     public class Guard : MonoBehaviour
@@ -32,8 +33,8 @@ namespace Unlikely.NPC
 
         private static readonly List<Guard> active = new List<Guard>();
 
-        /// <summary>False (default): an open computer is safe. True: they can catch Donnie while he's using one.</summary>
-        public static bool CatchAtComputers = false;
+        /// <summary>False: an open computer is safe (Vibe / Unlikely). True: they can catch Donnie while he's using one (Likely / Leet).</summary>
+        public static bool CatchAtComputers => DifficultyInfo.GuardsWatchComputers();
 
         /// <summary>The cart counts if Donnie is pushing it or it's parked within this many metres of him.</summary>
         private const float CartNearby = 2.4f;
@@ -168,6 +169,7 @@ namespace Unlikely.NPC
                         || (CutsceneUI.Instance != null && CutsceneUI.Instance.IsPlaying)
                         || (RoomManager.Instance != null && RoomManager.Instance.IsTransitioning);
             bool atComputer = TerminalUI.Instance != null && TerminalUI.Instance.IsOpen;
+            if (atComputer && TerminalUI.Instance.InLessons) busy = true;   // KODEX lessons at the floor terminal: always safe
             if (atComputer && !CatchAtComputers) busy = true;   // once a computer is open, he's safe
             if (!busy && (Sees() || (atComputer && InSight())))
             {
